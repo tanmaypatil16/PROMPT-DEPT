@@ -51,8 +51,10 @@ export default function PromptDetailPage() {
   return <main className={styles.page}>
     <header className={styles.header}><Link className="wordmark" href="/">PROMPT<span>/</span>DEPT.</Link><Link className={styles.back} href="/"><ArrowLeft aria-hidden="true" /> Back to library</Link></header>
     <article className={styles.detail}>
-      <div className={prompt.preview_url ? styles.preview : styles.artwork}>
-        {prompt.preview_url ? (
+      <div className={prompt.preview_type === "external" || prompt.preview_url ? styles.preview : styles.artwork}>
+        {prompt.preview_type === "video" && prompt.preview_video_url ? (
+          <video className={styles.previewVideo} src={prompt.preview_video_url} poster={prompt.image} controls muted playsInline preload="metadata" aria-label={`${prompt.title} video preview`} />
+        ) : prompt.preview_url ? (
           <>
             <iframe src={prompt.preview_url} title={`${prompt.title} website preview`} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-popups allow-forms" />
             <a className={styles.previewLink} href={prompt.preview_url} target="_blank" rel="noopener noreferrer">Open full preview <span aria-hidden="true">↗</span></a>

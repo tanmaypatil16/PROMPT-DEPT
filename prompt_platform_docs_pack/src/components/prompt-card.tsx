@@ -70,14 +70,34 @@ export function PromptCard({ prompt }: { prompt: PromptSample }) {
 
   return (
     <article className={`prompt-card ${prompt.aspect}`}>
-      <Image
-        className="card-artwork"
-        src={prompt.image}
-        alt=""
-        fill
-        sizes="(max-width: 520px) 100vw, (max-width: 860px) 50vw, 25vw"
-        unoptimized
-      />
+      {prompt.preview_type === "video" && prompt.preview_video_url ? (
+        <video
+          className="card-artwork card-preview-video"
+          src={prompt.preview_video_url}
+          poster={prompt.image}
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          onMouseEnter={(event) => void event.currentTarget.play().catch(() => undefined)}
+          onMouseLeave={(event) => {
+            event.currentTarget.pause();
+            event.currentTarget.currentTime = 0;
+          }}
+          onFocus={(event) => void event.currentTarget.play().catch(() => undefined)}
+          onBlur={(event) => event.currentTarget.pause()}
+          aria-hidden="true"
+        />
+      ) : (
+        <Image
+          className="card-artwork"
+          src={prompt.image}
+          alt=""
+          fill
+          sizes="(max-width: 520px) 100vw, (max-width: 860px) 50vw, 25vw"
+          unoptimized
+        />
+      )}
       <a className="card-image-link" href={`/prompts/${prompt.id}`} aria-label={`View ${prompt.title}`}>
         <span className="card-category">{prompt.category}</span>
         <span className="card-title">{prompt.title}</span>

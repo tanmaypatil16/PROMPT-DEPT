@@ -19,6 +19,7 @@ export default function AdminPromptsPage() {
   const [prompts, setPrompts] = useState<PromptRow[]>([]);
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
+  const [preview, setPreview] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -26,6 +27,7 @@ export default function AdminPromptsPage() {
     const params = new URLSearchParams();
     if (q) params.set("q", q);
     if (status) params.set("status", status);
+    if (preview) params.set("preview", preview);
     fetch(`/api/admin/prompts?${params}`)
       .then(async (r) => {
         if (!r.ok) throw new Error("Failed to load prompts");
@@ -34,7 +36,7 @@ export default function AdminPromptsPage() {
       .then((data) => setPrompts(data.prompts))
       .catch(() => setError("Could not load prompts."))
       .finally(() => setLoading(false));
-  }, [q, status]);
+  }, [q, status, preview]);
 
   return (
     <>
@@ -53,6 +55,11 @@ export default function AdminPromptsPage() {
           <option value="pending_review">Pending review</option>
           <option value="published">Published</option>
           <option value="archived">Archived</option>
+        </select>
+        <select value={preview} onChange={(e) => setPreview(e.target.value)}>
+          <option value="">All previews</option>
+          <option value="available">Preview available</option>
+          <option value="missing">Needs preview</option>
         </select>
       </div>
       {loading && <p>Loading…</p>}

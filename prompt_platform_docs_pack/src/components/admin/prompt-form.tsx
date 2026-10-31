@@ -12,6 +12,8 @@ export type PromptFormValues = {
   prompt_text: string;
   category_id: string;
   preview_image_url: string;
+  preview_video_url: string;
+  preview_type: "image" | "video" | "external";
   preview_url: string;
   status: string;
   access_tier: string;
@@ -29,6 +31,8 @@ const defaults: PromptFormValues = {
   prompt_text: "",
   category_id: "",
   preview_image_url: "",
+  preview_video_url: "",
+  preview_type: "image",
   preview_url: "",
   status: "draft",
   access_tier: "free",
@@ -65,6 +69,8 @@ export function PromptForm({
       ...values,
       category_id: values.category_id || null,
       preview_image_url: values.preview_image_url || null,
+      preview_video_url: values.preview_video_url || null,
+      preview_type: values.preview_type,
       preview_url: values.preview_url || null,
       source_url: values.source_url || null,
       source_license: values.source_license || null,
@@ -98,7 +104,9 @@ export function PromptForm({
         </select>
       </label>
       <label>Tags (comma-separated)<input value={values.tag_names} onChange={(e) => setValues({ ...values, tag_names: e.target.value })} /></label>
+      <label>Preview type<select value={values.preview_type} onChange={(e) => setValues({ ...values, preview_type: e.target.value as PromptFormValues["preview_type"] })}><option value="image">Image</option><option value="video">Video</option><option value="external">External demo</option></select></label>
       <label>Preview image URL<input value={values.preview_image_url} onChange={(e) => setValues({ ...values, preview_image_url: e.target.value })} /></label>
+      <label>Preview video URL<input value={values.preview_video_url} onChange={(e) => setValues({ ...values, preview_video_url: e.target.value })} placeholder="https://.../preview.mp4" /></label>
       <label>Website preview URL (approved HTTPS host)<input value={values.preview_url} onChange={(e) => setValues({ ...values, preview_url: e.target.value })} placeholder="https://sites.google.com/..." /></label>
       <label>Status
         <select value={values.status} onChange={(e) => setValues({ ...values, status: e.target.value })}>

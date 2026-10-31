@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { computeContentHash, slugify } from "@/lib/prompts/hash";
 import { logAdminAction } from "@/lib/admin/audit";
 import { isAllowedPreviewUrl, sanitizePreviewUrl } from "@/lib/prompts/preview-url";
+import { sanitizePreviewMediaUrl } from "@/lib/prompts/preview-media";
 
 const promptWriteSchema = z.object({
   title: z.string().min(1).max(300),
@@ -13,6 +14,8 @@ const promptWriteSchema = z.object({
   prompt_text: z.string().min(1).max(50000),
   category_id: z.string().uuid().nullable().optional(),
   preview_image_url: z.string().url().max(2000).nullable().optional(),
+  preview_video_url: z.string().url().max(2000).nullable().optional(),
+  preview_type: z.enum(["image", "video", "external"]).default("image"),
   preview_url: z.string().url().max(2000).nullable().optional(),
   status: z.enum(["draft", "pending_review", "published", "rejected", "archived"]).default("draft"),
   access_tier: z.enum(["free", "premium"]).default("free"),
@@ -32,6 +35,7 @@ export async function GET(request: NextRequest) {
   const page = Math.max(1, Number(request.nextUrl.searchParams.get("page") ?? "1"));
   const pageSize = Math.min(50, Math.max(10, Number(request.nextUrl.searchParams.get("pageSize") ?? "20")));
   const status = request.nextUrl.searchParams.get("status");
+  const preview = request.nextUrl.searchParams.get("preview");
   const q = request.nextUrl.searchParams.get("q")?.trim();
 
   let query = db
@@ -41,6 +45,12 @@ export async function GET(request: NextRequest) {
     .range((page - 1) * pageSize, page * pageSize - 1);
 
   if (status) query = query.eq("status", status);
+  if (preview === "missing") {
+    query = query.is("preview_image_url", null).is("preview_video_url", null).is("preview_url", null);
+  }
+  if (preview === "available") {
+    query = query.or("preview_image_url.not.is.null,preview_video_url.not.is.null,preview_url.not.is.null");
+  }
   if (q) query = query.or(`title.ilike.%${q}%,slug.ilike.%${q}%`);
 
   const { data, error, count } = await query;
@@ -59,6 +69,14 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
 
   const input = parsed.data;
+  const previewImageUrl = sanitizePreviewMediaUrl(input.preview_image_url);
+  const previewVideoUrl = sanitizePreviewMediaUrl(input.preview_video_url);
+  if (input.preview_image_url && !previewImageUrl) {
+    return NextResponse.json({ error: "Preview image URL must use an approved HTTPS media host." }, { status: 400 });
+  }
+  if (input.preview_video_url && !previewVideoUrl) {
+    return NextResponse.json({ error: "Preview video URL must use an approved HTTPS media host." }, { status: 400 });
+  }
   if (input.preview_url && !isAllowedPreviewUrl(input.preview_url)) {
     return NextResponse.json({ error: "Preview URL must use an approved HTTPS preview host." }, { status: 400 });
   }
@@ -74,7 +92,9 @@ export async function POST(request: Request) {
       description: input.description,
       prompt_text: input.prompt_text,
       category_id: input.category_id ?? null,
-      preview_image_url: input.preview_image_url ?? null,
+      preview_image_url: previewImageUrl,
+      preview_video_url: previewVideoUrl,
+      preview_type: input.preview_type,
       preview_url: sanitizePreviewUrl(input.preview_url),
       status: input.status,
       access_tier: input.access_tier,

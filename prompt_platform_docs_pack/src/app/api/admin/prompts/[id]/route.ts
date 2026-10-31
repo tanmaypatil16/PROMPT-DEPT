@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { computeContentHash, slugify } from "@/lib/prompts/hash";
 import { logAdminAction } from "@/lib/admin/audit";
 import { isAllowedPreviewUrl, sanitizePreviewUrl } from "@/lib/prompts/preview-url";
+import { sanitizePreviewMediaUrl } from "@/lib/prompts/preview-media";
 
 const updateSchema = z.object({
   title: z.string().min(1).max(300).optional(),
@@ -13,6 +14,8 @@ const updateSchema = z.object({
   prompt_text: z.string().min(1).max(50000).optional(),
   category_id: z.string().uuid().nullable().optional(),
   preview_image_url: z.string().url().max(2000).nullable().optional(),
+  preview_video_url: z.string().url().max(2000).nullable().optional(),
+  preview_type: z.enum(["image", "video", "external"]).optional(),
   preview_url: z.string().url().max(2000).nullable().optional(),
   status: z.enum(["draft", "pending_review", "published", "rejected", "archived"]).optional(),
   access_tier: z.enum(["free", "premium"]).optional(),
@@ -66,6 +69,12 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
 
   const patch = { ...parsed.data } as Record<string, unknown>;
+  if ("preview_image_url" in patch) {
+    patch.preview_image_url = sanitizePreviewMediaUrl(typeof patch.preview_image_url === "string" ? patch.preview_image_url : null);
+  }
+  if ("preview_video_url" in patch) {
+    patch.preview_video_url = sanitizePreviewMediaUrl(typeof patch.preview_video_url === "string" ? patch.preview_video_url : null);
+  }
   if ("preview_url" in patch) {
     const previewUrl = typeof patch.preview_url === "string" ? patch.preview_url : null;
     if (previewUrl && !isAllowedPreviewUrl(previewUrl)) {

@@ -6,6 +6,8 @@ export type PromptSample = {
   description: string;
   prompt: string;
   image: string;
+  preview_video_url?: string | null;
+  preview_type?: "image" | "video" | "external" | null;
   preview_url?: string | null;
   premium?: boolean;
   aspect: "portrait" | "landscape" | "square";

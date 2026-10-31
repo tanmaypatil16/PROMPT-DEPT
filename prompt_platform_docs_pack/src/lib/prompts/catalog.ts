@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import type { PromptSample } from "@/data/prompts";
 import { userHasPremiumAccess } from "@/lib/auth/entitlements";
 import { sanitizePreviewUrl } from "@/lib/prompts/preview-url";
+import { sanitizePreviewMediaUrl } from "@/lib/prompts/preview-media";
 
 type DbPromptRow = {
   id: string;
@@ -10,6 +11,8 @@ type DbPromptRow = {
   description: string;
   prompt_text: string;
   preview_image_url: string | null;
+  preview_video_url?: string | null;
+  preview_type?: "image" | "video" | "external" | null;
   preview_url?: string | null;
   access_tier: string;
   is_featured: boolean;
@@ -30,7 +33,9 @@ function mapRowToSample(row: DbPromptRow, includePremiumText: boolean): PromptSa
     prompt: premium && !includePremiumText
       ? "This is a premium prompt. Sign in with an active subscription to view the full text."
       : row.prompt_text,
-    image: row.preview_image_url ?? "/figma-assets/gallery-study.svg",
+    image: sanitizePreviewMediaUrl(row.preview_image_url) ?? "/figma-assets/gallery-study.svg",
+    preview_video_url: sanitizePreviewMediaUrl(row.preview_video_url) ?? null,
+    preview_type: row.preview_type ?? (row.preview_video_url ? "video" : row.preview_image_url ? "image" : null),
     preview_url: sanitizePreviewUrl(row.preview_url),
     premium: premium || undefined,
     aspect: "landscape",
@@ -61,7 +66,7 @@ export async function listPublishedPrompts(options: {
   let q = admin
     .from("prompts")
     .select(`
-      id, slug, title, description, prompt_text, preview_image_url, preview_url, access_tier, is_featured,
+      id, slug, title, description, prompt_text, preview_image_url, preview_video_url, preview_type, preview_url, access_tier, is_featured,
       categories ( name, slug ),
       prompt_tags ( tags ( name ) )
     `)
@@ -122,7 +127,7 @@ export async function getPublishedPromptBySlug(slug: string, userId?: string | n
   const { data, error } = await admin
     .from("prompts")
     .select(`
-      id, slug, title, description, prompt_text, preview_image_url, preview_url, access_tier,
+      id, slug, title, description, prompt_text, preview_image_url, preview_video_url, preview_type, preview_url, access_tier,
       categories ( name, slug ),
       prompt_tags ( tags ( name ) )
     `)

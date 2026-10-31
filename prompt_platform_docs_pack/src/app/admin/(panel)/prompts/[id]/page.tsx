@@ -27,6 +27,8 @@ export default function EditPromptPage() {
           prompt_text: p.prompt_text,
           category_id: p.category_id ?? "",
           preview_image_url: p.preview_image_url ?? "",
+          preview_video_url: p.preview_video_url ?? "",
+          preview_type: p.preview_type ?? (p.preview_video_url ? "video" : p.preview_url ? "external" : "image"),
           preview_url: p.preview_url ?? "",
           status: p.status,
           access_tier: p.access_tier,
