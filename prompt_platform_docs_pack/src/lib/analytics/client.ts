@@ -23,20 +23,24 @@ export function trackEvent(
     properties?: Record<string, string | number | boolean>;
   },
 ) {
-  const body = {
-    eventType,
-    sessionId: getSessionId(),
-    promptSlug: payload?.promptSlug,
-    promptId: payload?.promptId,
-    categorySlug: payload?.categorySlug,
-    properties: payload?.properties,
-  };
-  void fetch("/api/analytics/events", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    keepalive: true,
-  }).catch(() => {
-    // Non-blocking; ignore analytics failures
-  });
+  try {
+    const body = {
+      eventType,
+      sessionId: getSessionId(),
+      promptSlug: payload?.promptSlug,
+      promptId: payload?.promptId,
+      categorySlug: payload?.categorySlug,
+      properties: payload?.properties,
+    };
+    void fetch("/api/analytics/events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      keepalive: true,
+    }).catch(() => {
+      // Analytics failures must not interrupt browsing or copying prompts.
+    });
+  } catch {
+    // Browser storage, UUID generation, or fetch may be unavailable or blocked.
+  }
 }

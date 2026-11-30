@@ -1,25 +1,10 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import "./globals.css";
-import "./theme.css";
-
-const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-inter",
-});
 
 export const metadata: Metadata = {
-  title: "Prompt/Dept. — Better prompts, deliberately made",
-  description: "A curated prompt library and guided studio for turning an idea into a useful prompt.",
+  title: { default: "Prompt/Dept. - A better start for your next idea", template: "%s | Prompt/Dept." },
+  description: "Explore creative prompts, see the possibilities, and copy a starting point for your next image, video, website, or story.",
 };
-
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return (
-    <html lang="en">
-      <body className={inter.variable}>
-        {children}
-      </body>
-    </html>
-  );
+  return <html lang="en" data-scroll-behavior="smooth"><body>{children}</body></html>;
 }

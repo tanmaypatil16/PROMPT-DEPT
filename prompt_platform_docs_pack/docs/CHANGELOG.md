@@ -1,6 +1,26 @@
 # Changelog
 
+## Catalog and admin usability refresh - 2026-11-30
+
+- Replaced masonry overlay cards with a responsive 3/2/1-column catalog, contained image previews, native video controls, visible metadata, copy feedback, browser-local saves, and sharing.
+- Added lazy optimized images, viewport-gated video metadata, client-side card navigation, route loading states, debounced search, and reduced-motion/data-saver handling for the hero.
+- Fixed clearing catalog filters, sample pagination, stale load-more responses, unknown category results, and database text search before pagination. Database search matches titles, descriptions, and prompt text.
+- Simplified the editor: select files before saving; the save flow creates/updates a draft, uploads files, and only publishes after uploads succeed. A failed upload retains the saved ID for retry in the current editor session. Files must be reselected after a page reload.
+- Advanced URL, slug, access, and attribution settings are collapsible. Added dashboard shortcuts, editor feedback, mobile input sizing, category-load failure handling, and readable manual-copy text on prompt detail pages.
+- Successful catalog mutations invalidate the homepage; the homepage also revalidates every minute.
+- Removed obsolete card CSS and 29 generated Lighthouse JSON reports. Ignored development output, diagnostics, and temporary browser checks. Existing source assets and pre-existing edits were preserved.
+
+
 User-visible and meaningful engineering changes. Keep newest entries at the top. This is not a substitute for Git history.
+
+## 2026-11-01 — Visual prompt preview library
+
+- Added: gallery cards and detail pages now use approved image, video, and live-demo preview fields while preserving prompt text and existing card actions.
+- Added: lazy video previews with poster images, hover playback, external-demo links, responsive media sizing, and a graceful no-preview fallback.
+- Added: existing Supabase preview-media storage remains the admin upload path; media URLs are validated server-side and media documents are restricted to approved image/video hosts.
+- Added: admin preview coverage counters and direct image/video upload controls for existing prompts.
+- Database: verified 417 prompts, 415 drafts awaiting publication, 2 image previews, 1 video preview, and 1 live preview.
+- Remaining action: add approved screenshots, posters, or short videos to reviewed prompts before publishing them for visitors.
 
 ## 2026-10-29 — GitHub prompt sources imported as drafts
 
@@ -100,3 +120,7 @@ User-visible and meaningful engineering changes. Keep newest entries at the top.
 - Tests/checks:
 - Limitations/risks:
 - Related issue/PR:
+# 2026-11-01
+
+- Completed the end-to-end admin prompt-management workflow for image/video previews, live demos, visibility, publishing, deletion, filtering, and live card previews.
+- Added server-side duplicate detection for prompt slugs and prompt content.

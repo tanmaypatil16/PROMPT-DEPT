@@ -11,3 +11,11 @@ out/
 *.log
 .DS_Store
 .vscode/
+
+# Generated local diagnostics
+.next-dev/
+*.tsbuildinfo
+.lighthouse*.json
+.lh-*.json
+
+.qa/

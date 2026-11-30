@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth/session";
 import { fetchDashboardMetrics, type DateRangeDays } from "@/lib/admin/metrics";
+import { getR2Config, getR2Usage } from "@/lib/storage/r2";
 
 export async function GET(request: NextRequest) {
   const admin = await requireAdmin();
@@ -16,7 +17,15 @@ export async function GET(request: NextRequest) {
         message: "Supabase server configuration is missing. Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY).",
       }, { status: 503 });
     }
-    return NextResponse.json({ configured: true, metrics });
+    let storage = null;
+    if (getR2Config()) {
+      try {
+        storage = await getR2Usage();
+      } catch (error) {
+        console.error("R2 usage check failed", { errorName: error instanceof Error ? error.name : "UnknownError" });
+      }
+    }
+    return NextResponse.json({ configured: true, metrics, storage });
   } catch (error) {
     console.error("Failed to load admin dashboard metrics", error);
     return NextResponse.json({

@@ -1,14 +1,5 @@
-"use client";
-
-import { useRouter } from "next/navigation";
 import { PromptForm } from "@/components/admin/prompt-form";
-
+import styles from "../../../admin.module.css";
 export default function NewPromptPage() {
-  const router = useRouter();
-  return (
-    <>
-      <h1>Add prompt</h1>
-      <PromptForm onSaved={(slug) => router.push(`/admin/prompts?created=${slug}`)} />
-    </>
-  );
+  return <><div className={styles.pageHeading}><div><span className={styles.eyebrow}>ADD TO THE COLLECTION</span><h1>Share a new starting point.</h1><p>A useful prompt, a little context, and a preview of what is possible.</p></div></div><PromptForm /></>;
 }

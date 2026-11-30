@@ -2,13 +2,15 @@
 
 ## Adopted technology direction
 
-The project is standardized on a modular Next.js App Router application using React, TypeScript, Node.js LTS, and npm. The public visual layer uses Tailwind CSS 4, shadcn/ui-compatible source components, Lucide React icons, and Motion where motion materially improves an interaction. React Hook Form and Zod are reserved for later complex, validated forms.
+The project is standardized on a modular Next.js App Router application using React, TypeScript, Node.js LTS, and npm. The current visual layer uses Tailwind CSS 4, scoped CSS modules, shared CSS tokens, and Lucide React icons. Unused Motion and component-helper dependencies were removed on 2026-12-01. Existing server validation uses Zod.
 
-The application uses Route Handlers and server-side modules; there is no separate Express server. UI components, application services, database access, and provider adapters must remain separate. PostgreSQL on Neon, Prisma, and Better Auth are approved future-phase directions, not installed services. AI provider access will use the Vercel AI SDK behind replaceable server-only adapters. Browser speech recognition with typed fallback comes before any server transcription; private storage and document processing remain later work.
+The application uses Route Handlers and server-side modules; there is no separate Express server. UI components, application services, database access, and provider adapters remain separate. This checkout uses Supabase for catalog/authentication and has Supabase/R2 preview storage adapters. Earlier Neon/Prisma/Better Auth proposals are not its installed data stack. External AI provider access, voice, and document processing remain separate future work.
 
 ## Current implementation boundary
 
-Phase 1 has a Next.js application shell and public homepage source. It has no database, authentication, provider integration, voice recognition, uploads, or server-side business services. Local sample prompt data is presentation-only and must not be treated as a production catalog.
+The checkout implements a public catalog, server-rendered prompt details, a typed prompt composer, protected admin routes, import review, and preview uploads. Local sample data is used only without backend configuration. Configured catalog failures produce explicit unavailable states instead of substituting sample content. Prompt detail rendering reads the catalog service directly and retains access checks; client code handles copy and media state. Catalog/category/detail queries have six-second database request timeouts. The homepage revalidates each minute and after successful admin catalog mutations. Dashboard charts are loaded separately from its summary UI.
+
+The diagrams below describe broader proposed modules and do not imply that their future infrastructure has been installed. See `PROGRESS.md` for current verification and remaining integration checks.
 
 ## Default architecture
 

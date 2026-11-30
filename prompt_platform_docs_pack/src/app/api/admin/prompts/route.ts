@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/session";
@@ -15,8 +16,9 @@ const promptWriteSchema = z.object({
   category_id: z.string().uuid().nullable().optional(),
   preview_image_url: z.string().url().max(2000).nullable().optional(),
   preview_video_url: z.string().url().max(2000).nullable().optional(),
-  preview_type: z.enum(["image", "video", "external"]).default("image"),
+  preview_type: z.enum(["image", "video", "external"]).nullable().optional(),
   preview_url: z.string().url().max(2000).nullable().optional(),
+  visibility: z.enum(["public", "private"]).default("public"),
   status: z.enum(["draft", "pending_review", "published", "rejected", "archived"]).default("draft"),
   access_tier: z.enum(["free", "premium"]).default("free"),
   is_featured: z.boolean().default(false),
@@ -40,17 +42,15 @@ export async function GET(request: NextRequest) {
 
   let query = db
     .from("prompts")
-    .select("id, slug, title, status, access_tier, is_featured, updated_at, categories(name)", { count: "exact" })
+    .select("id, slug, title, status, access_tier, is_featured, preview_image_url, preview_video_url, preview_url, updated_at, categories(name)", { count: "exact" })
     .order("updated_at", { ascending: false })
     .range((page - 1) * pageSize, page * pageSize - 1);
 
   if (status) query = query.eq("status", status);
-  if (preview === "missing") {
-    query = query.is("preview_image_url", null).is("preview_video_url", null).is("preview_url", null);
-  }
-  if (preview === "available") {
-    query = query.or("preview_image_url.not.is.null,preview_video_url.not.is.null,preview_url.not.is.null");
-  }
+  if (preview === "image") query = query.not("preview_image_url", "is", null);
+  if (preview === "video") query = query.not("preview_video_url", "is", null);
+  if (preview === "live") query = query.not("preview_url", "is", null);
+  if (preview === "missing") query = query.is("preview_image_url", null).is("preview_video_url", null).is("preview_url", null);
   if (q) query = query.or(`title.ilike.%${q}%,slug.ilike.%${q}%`);
 
   const { data, error, count } = await query;
@@ -69,20 +69,35 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
 
   const input = parsed.data;
-  const previewImageUrl = sanitizePreviewMediaUrl(input.preview_image_url);
-  const previewVideoUrl = sanitizePreviewMediaUrl(input.preview_video_url);
-  if (input.preview_image_url && !previewImageUrl) {
-    return NextResponse.json({ error: "Preview image URL must use an approved HTTPS media host." }, { status: 400 });
-  }
-  if (input.preview_video_url && !previewVideoUrl) {
-    return NextResponse.json({ error: "Preview video URL must use an approved HTTPS media host." }, { status: 400 });
-  }
   if (input.preview_url && !isAllowedPreviewUrl(input.preview_url)) {
     return NextResponse.json({ error: "Preview URL must use an approved HTTPS preview host." }, { status: 400 });
+  }
+  if (input.preview_image_url && !sanitizePreviewMediaUrl(input.preview_image_url)) {
+    return NextResponse.json({ error: "Preview image URL uses an unsupported media host." }, { status: 400 });
+  }
+  if (input.preview_video_url && !sanitizePreviewMediaUrl(input.preview_video_url)) {
+    return NextResponse.json({ error: "Preview video URL uses an unsupported media host." }, { status: 400 });
   }
   const slug = input.slug?.trim() || slugify(input.title);
   const content_hash = computeContentHash(input.prompt_text);
   const published_at = input.status === "published" ? new Date().toISOString() : null;
+  const { data: slugDuplicate } = await db
+    .from("prompts")
+    .select("id, title, slug")
+    .eq("slug", slug)
+    .maybeSingle();
+  const { data: hashDuplicate } = await db
+    .from("prompts")
+    .select("id, title, slug")
+    .eq("content_hash", content_hash)
+    .maybeSingle();
+  const duplicate = slugDuplicate ?? hashDuplicate;
+  if (duplicate) {
+    return NextResponse.json(
+      { error: "A prompt with this slug or prompt content already exists.", duplicate },
+      { status: 409 },
+    );
+  }
 
   const { data: prompt, error } = await db
     .from("prompts")
@@ -92,13 +107,14 @@ export async function POST(request: Request) {
       description: input.description,
       prompt_text: input.prompt_text,
       category_id: input.category_id ?? null,
-      preview_image_url: previewImageUrl,
-      preview_video_url: previewVideoUrl,
-      preview_type: input.preview_type,
+      preview_image_url: sanitizePreviewMediaUrl(input.preview_image_url),
+      preview_video_url: sanitizePreviewMediaUrl(input.preview_video_url),
+      preview_type: input.preview_type ?? null,
       preview_url: sanitizePreviewUrl(input.preview_url),
       status: input.status,
       access_tier: input.access_tier,
       is_featured: input.is_featured,
+      visibility: input.visibility,
       source_url: input.source_url ?? null,
       source_license: input.source_license ?? null,
       attribution: input.attribution ?? null,
@@ -135,5 +151,6 @@ export async function POST(request: Request) {
     targetId: prompt.id,
   });
 
+  revalidatePath("/");
   return NextResponse.json({ prompt }, { status: 201 });
 }

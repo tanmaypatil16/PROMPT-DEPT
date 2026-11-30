@@ -7,16 +7,25 @@ import { getSessionUser } from "@/lib/auth/session";
 export async function GET(request: NextRequest) {
   const query = request.nextUrl.searchParams.get("q")?.trim() ?? "";
   const category = request.nextUrl.searchParams.get("category")?.trim() ?? "";
+  const limit = Math.min(Math.max(Number(request.nextUrl.searchParams.get("limit")) || 24, 1), 100);
+  const offset = Math.max(Number(request.nextUrl.searchParams.get("offset")) || 0, 0);
 
   if (isSupabaseConfigured()) {
-    const { user } = await getSessionUser();
-    const db = await listPublishedPrompts({
-      query,
-      category,
-      userId: user?.id ?? null,
-    });
-    if (db) {
-      return NextResponse.json({ prompts: db.prompts, source: db.source });
+    try {
+      const { user } = await getSessionUser();
+      const db = await listPublishedPrompts({
+        query,
+        category,
+        userId: user?.id ?? null,
+        limit,
+        offset,
+      });
+      if (db) {
+        return NextResponse.json({ prompts: db.prompts, source: db.source });
+      }
+      return NextResponse.json({ error: "The prompt library is temporarily unavailable." }, { status: 503 });
+    } catch {
+      return NextResponse.json({ error: "The prompt library is temporarily unavailable." }, { status: 503 });
     }
   }
 
@@ -25,5 +34,5 @@ export async function GET(request: NextRequest) {
     return (!query || content.includes(query.toLowerCase()))
       && (!category || category.toLowerCase() === "all" || prompt.category.toLowerCase() === category.toLowerCase());
   });
-  return NextResponse.json({ prompts, source: "local-sample-data" });
+  return NextResponse.json({ prompts: prompts.slice(offset, offset + limit), source: "local-sample-data" });
 }

@@ -2,6 +2,15 @@
 
 Record important decisions and their reasons. Proposed defaults are not final decisions until verified/adopted by the project owner. Use newest entries at the top.
 
+## ADR-007 - Share the visual shell and render prompt details on the server
+
+- **Status:** Implemented within the requested redesign
+- **Date:** 2026-12-01
+- **Decision:** Use shared CSS tokens/header/footer, scoped page styles, system fonts, CSS hero illustrations, and direct server catalog reads for prompt details. Keep copy/media interactions in small client components and defer dashboard charts.
+- **Reason:** Consistent mobile layouts with fewer decorative downloads, duplicate styles, and client request steps, while preserving the existing Next.js/Supabase architecture.
+- **Trade-offs:** System typography can vary by OS. Server detail navigation depends on catalog availability, with timeout/error states. Media and auth still require working external configuration. Performance changes have functional verification but no before/after timing benchmark.
+- **Cleanup:** Removed unused Motion, Radix Slot, class-variance-authority, clsx, and tailwind-merge direct dependencies, unused helper/config files, stale preview illustrations, and the old hero videos. This supersedes the unused visual-library portions of ADR-006.
+
 ## ADR-001 — Start with a modular monolith
 
 - **Status:** Proposed

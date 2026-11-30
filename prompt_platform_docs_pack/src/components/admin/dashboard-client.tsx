@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from "react";
 import styles from "@/app/admin/admin.module.css";
-import { CategoryBarChart, RegistrationsChart, ViewsChart } from "./dashboard-charts";
+import dynamic from "next/dynamic";
+const ChartLoading = () => <div className={styles.chartLoading}>Loading chart...</div>;
+const RegistrationsChart = dynamic(() => import("./dashboard-charts").then((m) => m.RegistrationsChart), { loading: ChartLoading, ssr: false });
+const ViewsChart = dynamic(() => import("./dashboard-charts").then((m) => m.ViewsChart), { loading: ChartLoading, ssr: false });
+const CategoryBarChart = dynamic(() => import("./dashboard-charts").then((m) => m.CategoryBarChart), { loading: ChartLoading, ssr: false });
 
 type Days = 7 | 30 | 90;
 
@@ -16,6 +20,13 @@ export function DashboardClient() {
     empty?: boolean;
     message?: string;
     error?: string;
+    storage?: {
+      bytes: number;
+      objects: number;
+      gibibytes: number;
+      warning: boolean;
+      limitReached: boolean;
+    } | null;
     metrics?: {
       cards: Record<string, number | null>;
       charts: {
@@ -83,6 +94,11 @@ export function DashboardClient() {
 
   return (
     <>
+      {payload.storage?.warning && (
+        <div className={styles.empty} role="alert">
+          R2 storage has reached the 8 GB warning threshold ({payload.storage.gibibytes.toFixed(2)} GiB). Additional uploads are blocked at 10 GiB.
+        </div>
+      )}
       <div className={styles.filters}>
         {([7, 30, 90] as Days[]).map((d) => (
           <button key={d} type="button" data-selected={days === d} onClick={() => setDays(d)}>{d} days</button>
@@ -93,7 +109,7 @@ export function DashboardClient() {
           <div className={styles.card} key={c.label}><span>{c.label}</span><strong>{c.value}</strong></div>
         ))}
       </div>
-      <div className={styles.chartBox}>
+      <div className={styles.chartGrid}><div className={styles.chartBox}>
         <h2>User registrations</h2>
         <RegistrationsChart data={m.charts.registrations} />
       </div>
@@ -117,7 +133,7 @@ export function DashboardClient() {
           <p>No view data yet.</p>
         )}
       </div>
-      <h2>Recent activity</h2>
+      </div><h2 className={styles.sectionHeading}>Recent activity</h2>
       {m.recentActivity.length ? (
         <div className={styles.tableWrap}>
           <table className={styles.table}>
@@ -132,7 +148,7 @@ export function DashboardClient() {
       ) : (
         <div className={styles.empty}>No analytics events recorded yet.</div>
       )}
-      <h2>Recent imports</h2>
+      <h2 className={styles.sectionHeading}>Recent imports</h2>
       {m.recentImports.length ? (
         <div className={styles.tableWrap}>
           <table className={styles.table}>

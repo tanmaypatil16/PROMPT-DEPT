@@ -19,38 +19,33 @@ type UserRow = {
 
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<UserRow[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [updating, setUpdating] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetch("/api/admin/users")
-      .then((r) => r.json())
+      .then((r) => { if (!r.ok) throw new Error("Could not load accounts."); return r.json(); })
       .then((d: { users: UserRow[] }) => setUsers(d.users ?? []))
+      .catch(() => setError("Could not load accounts. Please reload and try again."))
       .finally(() => setLoading(false));
   }, []);
 
-  async function suspend(userId: string) {
-    if (!confirm("Suspend this account?")) return;
-    await fetch("/api/admin/users", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ userId, account_status: "suspended" }),
-    });
-    setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, account_status: "suspended" } : u)));
-  }
-
-  async function activate(userId: string) {
-    await fetch("/api/admin/users", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ userId, account_status: "active" }),
-    });
-    setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, account_status: "active" } : u)));
+  async function updateAccount(userId: string, status: "active" | "suspended") {
+    if (status === "suspended" && !confirm("Suspend this account?")) return;
+    setUpdating(userId); setError(null);
+    try {
+      const response = await fetch("/api/admin/users", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId, account_status: status }) });
+      if (!response.ok) throw new Error("The account could not be updated. Please try again.");
+      setUsers((current) => current.map((user) => user.id === userId ? { ...user, account_status: status } : user));
+    } catch (error) { setError(error instanceof Error ? error.message : "Could not update the account."); }
+    finally { setUpdating(null); }
   }
 
   return (
     <>
-      <h1>Users</h1>
-      <p style={{ color: "var(--muted)" }}>Paginated account overview. Email lookup requires Supabase Auth admin API (not exposed here).</p>
+      <div className={styles.pageHeading}><div><span className={styles.eyebrow}>THE PEOPLE BEHIND THE IDEAS</span><h1>Your community.</h1><p>Review account activity and manage access to your workspace.</p></div></div>
+      {error && <p className={styles.error} role="alert">{error}</p>}
       {loading ? <p>Loading…</p> : (
         <div className={styles.tableWrap}>
           <table className={styles.table}>
@@ -58,6 +53,7 @@ export default function AdminUsersPage() {
               <tr><th>Display name</th><th>Role</th><th>Status</th><th>Joined</th><th>Likes</th><th>Saves</th><th>Studio</th><th>Subscription</th><th>Actions</th></tr>
             </thead>
             <tbody>
+              {!users.length && <tr><td colSpan={9}>No accounts to display yet.</td></tr>}
               {users.map((u) => (
                 <tr key={u.id}>
                   <td>{u.display_name ?? u.id.slice(0, 8)}</td>
@@ -70,9 +66,9 @@ export default function AdminUsersPage() {
                   <td>{u.planName ?? u.subscriptionStatus}</td>
                   <td>
                     {u.account_status === "active" ? (
-                      <button type="button" className={styles.btnGhost} onClick={() => suspend(u.id)}>Suspend</button>
+                      <button type="button" className={styles.btnGhost} disabled={updating !== null} onClick={() => updateAccount(u.id, "suspended")}>Suspend</button>
                     ) : (
-                      <button type="button" className={styles.btnGhost} onClick={() => activate(u.id)}>Activate</button>
+                      <button type="button" className={styles.btnGhost} disabled={updating !== null} onClick={() => updateAccount(u.id, "active")}>Activate</button>
                     )}
                   </td>
                 </tr>

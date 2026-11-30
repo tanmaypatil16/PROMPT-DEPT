@@ -2,6 +2,13 @@
 
 All endpoints below are proposed conventions, not proof that implementations already exist. Use the repository's current routing conventions if already established. Validate input/output schemas and standardize errors.
 
+## Implemented public catalog behavior - 2026-12-01
+
+- `GET /api/prompts` accepts `q`, `category`, `limit`, and `offset`, returning `{ prompts, source }`. Database filtering precedes pagination. Restricted premium prompt text is not searchable by anonymous visitors.
+- `GET /api/prompts/[id]` resolves the public slug. Database responses include `{ prompt, source, promptDbId, accessRestricted }`; restricted text is redacted. Missing prompts return 404.
+- Without backend configuration, these read routes return labelled local sample data. With configuration, catalog failures return 503 with `{ error: "The prompt library is temporarily unavailable." }` instead of sample data. The prompt detail page calls the same server catalog module directly, avoiding a browser fetch waterfall.
+- Existing admin writes remain under `/api/admin/*` with server-side administrator checks. The proposed public write routes in the table below are not implemented by this change.
+
 ## Response conventions
 
 - Return the correct HTTP status code.

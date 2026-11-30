@@ -26,7 +26,8 @@ export default function AdminImportPage() {
   const [preview, setPreview] = useState<{ summary: Record<string, number>; records: unknown[] } | null>(null);
   const [result, setResult] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [manifestInput, setManifestInput] = useState(`[
+  const [manifestInput, setManifestInput] = useState(`{
+  "entries": [
   {
     "id": "siteprompt-demo-1",
     "sourceRepository": "im-286/siteprompt",
@@ -40,7 +41,8 @@ export default function AdminImportPage() {
     "status": "review-pending",
     "previewType": "placeholder"
   }
-]`);
+  ]
+}`);
   const [manifestDryRun, setManifestDryRun] = useState<Record<string, unknown> | null>(null);
   const [reviewFeedback, setReviewFeedback] = useState<string | null>(null);
 
@@ -77,13 +79,25 @@ export default function AdminImportPage() {
   }, [manifestDryRun, manifestInput]);
 
   async function loadFile(file: File) {
-    setFilename(file.name);
-    setContent(await file.text());
+    setPreview(null);
+    setBusy(true);
+    setResult(null);
+    try {
+      const nextContent = await file.text();
+      setFilename(file.name);
+      setContent(nextContent);
+    } catch {
+      setResult("Could not read this file. Please choose it again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function runPreview() {
     setBusy(true);
     setResult(null);
+    setPreview(null);
+    try {
     const response = await fetch("/api/admin/import/preview", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -92,12 +106,14 @@ export default function AdminImportPage() {
     const data = await response.json();
     if (!response.ok) setResult(data.error ?? "Preview failed");
     else setPreview(data);
-    setBusy(false);
+    } catch { setResult("Could not reach the import service. Please try again."); }
+    finally { setBusy(false); }
   }
 
   async function runImport() {
     if (!confirm("Import eligible records as drafts?")) return;
     setBusy(true);
+    try {
     const response = await fetch("/api/admin/import/run", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -105,7 +121,8 @@ export default function AdminImportPage() {
     });
     const data = await response.json();
     setResult(response.ok ? `Imported ${data.imported}, duplicates ${data.duplicate}, failed ${data.failed}` : (data.error ?? "Import failed"));
-    setBusy(false);
+    } catch { setResult("Could not reach the import service. Please try again."); }
+    finally { setBusy(false); }
   }
 
   async function runManifestReview() {
@@ -142,6 +159,9 @@ export default function AdminImportPage() {
   }
 
   async function submitManifestDecision(item: ManifestReviewItem, decision: ReviewAction) {
+    setBusy(true);
+    setReviewFeedback(null);
+    try {
     const raw = JSON.parse(manifestInput);
     const entry = Array.isArray(raw) ? raw[item.index] : Array.isArray(raw.entries) ? raw.entries[item.index] : null;
     if (!entry || typeof entry !== "object") {
@@ -175,27 +195,31 @@ export default function AdminImportPage() {
     setReviewFeedback(response.ok
       ? `Review state saved as ${data.reviewStatus} for ${payload.decisions[0].entryId}.${data.rightsIndependentlyVerified === false ? " Rights were not independently verified." : ""}${data.message ? ` ${data.message}` : ""}`
       : (data.error ? JSON.stringify(data.error) : "Review decision failed."));
+    } catch {
+      setReviewFeedback("The review decision could not be saved. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <>
-      <h1>Bulk import</h1>
-      <p style={{ color: "var(--muted)" }}>CSV, JSON, or GitHub raw URLs. Records import as drafts after validation.</p>
-      <div className={styles.form}>
+      <div className={styles.pageHeading}><div><span className={styles.eyebrow}>BUILD YOUR COLLECTION</span><h1>Bring your prompts together.</h1><p>Upload CSV or JSON, or use a GitHub source. Preview the results before adding drafts to your library.</p></div></div>
+      <div className={`${styles.form} ${styles.formSection}`}>
         <label>
           Source type
-          <select value={sourceType} onChange={(e) => setSourceType(e.target.value as "csv" | "json" | "github")}>
+          <select disabled={busy} value={sourceType} onChange={(e) => { setSourceType(e.target.value as "csv" | "json" | "github"); setPreview(null); }}>
             <option value="csv">CSV</option>
             <option value="json">JSON</option>
             <option value="github">GitHub raw URL</option>
           </select>
         </label>
         {sourceType === "github" ? (
-          <label>GitHub raw URL<input value={githubUrl} onChange={(e) => setGithubUrl(e.target.value)} placeholder="https://raw.githubusercontent.com/..." /></label>
+          <label>GitHub raw URL<input disabled={busy} value={githubUrl} onChange={(e) => { setGithubUrl(e.target.value); setPreview(null); }} placeholder="https://raw.githubusercontent.com/..." /></label>
         ) : (
           <>
-            <label>Upload file<input type="file" accept=".csv,.json,text/csv,application/json" onChange={(e) => e.target.files?.[0] && void loadFile(e.target.files[0])} /></label>
-            <label>Paste content<textarea value={content} onChange={(e) => setContent(e.target.value)} rows={8} /></label>
+            <label>Upload file<input disabled={busy} type="file" accept=".csv,.json,text/csv,application/json" onChange={(e) => e.target.files?.[0] && void loadFile(e.target.files[0])} /></label>
+            <label>Paste content<textarea disabled={busy} value={content} onChange={(e) => { setContent(e.target.value); setPreview(null); }} rows={8} /></label>
           </>
         )}
         <div className={styles.actions}>
@@ -211,14 +235,14 @@ export default function AdminImportPage() {
         {result && <p role="status">{result}</p>}
       </div>
 
-      <div style={{ marginTop: "2rem", paddingTop: "2rem", borderTop: "1px solid rgba(0,0,0,0.08)" }}>
+      <div className={`${styles.form} ${styles.advancedSection}`} style={{ marginTop: "24px" }}>
         <h2>Manifest dry-run review</h2>
         <p style={{ color: "var(--muted)" }}>
           Review-only workflow. Decisions are bound to a server-fetched, commit-pinned source hash from im-286/siteprompt (full 40-character commit SHA required). An approval records a human review decision only; it does not verify redistribution rights or enable import.
         </p>
         <label>
           Manifest JSON
-          <textarea value={manifestInput} onChange={(e) => setManifestInput(e.target.value)} rows={12} style={{ width: "100%" }} />
+          <textarea disabled={busy} value={manifestInput} onChange={(e) => { setManifestInput(e.target.value); setManifestDryRun(null); }} rows={12} style={{ width: "100%" }} />
         </label>
         <div className={styles.actions}>
           <button className={styles.btnGhost} type="button" disabled={busy} onClick={runManifestReview}>Review manifest</button>
@@ -251,10 +275,10 @@ export default function AdminImportPage() {
                 </div>
                 {item.reason && <p style={{ marginBottom: 0, color: "var(--muted)" }}>{item.reason}</p>}
                 <div className={styles.actions} style={{ marginTop: "0.75rem" }}>
-                  <button className={styles.btnGhost} type="button" onClick={() => void submitManifestDecision(item, "requires_review")}>Requires review</button>
-                  <button className={styles.btnGhost} type="button" onClick={() => void submitManifestDecision(item, "excluded")}>Exclude</button>
-                  <button className={styles.btn} type="button" onClick={() => void submitManifestDecision(item, "approved")}>Record review approval</button>
-                  <button className={styles.btnGhost} type="button" onClick={() => void submitManifestDecision(item, "rejected")}>Reject</button>
+                  <button className={styles.btnGhost} type="button" disabled={busy} onClick={() => void submitManifestDecision(item, "requires_review")}>Requires review</button>
+                  <button className={styles.btnGhost} type="button" disabled={busy} onClick={() => void submitManifestDecision(item, "excluded")}>Exclude</button>
+                  <button className={styles.btn} type="button" disabled={busy} onClick={() => void submitManifestDecision(item, "approved")}>Record review approval</button>
+                  <button className={styles.btnGhost} type="button" disabled={busy} onClick={() => void submitManifestDecision(item, "rejected")}>Reject</button>
                 </div>
               </div>
             ))}

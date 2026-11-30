@@ -4,20 +4,20 @@
 
 Working direction: an editorial archive for discovery combined with a focused creative workspace for generation.
 
-Current palette, based on the supplied visual reference:
+Current palette, redesigned on 2026-12-01:
 
-- Warm paper: `#F5F3EF`
-- Forest green: `#006B50`
-- Leaf green: `#8DBD27`
-- Seafoam: `#91C9BD`
-- Pale lime: `#E8F0B0`
-- Peach: `#ED9E62`
+- Cool canvas: `#F5F7FC`
+- White surface: `#FFFFFF`
+- Ink: `#172136`
+- Cobalt action: `#3659E3`
+- Soft blue: `#EDF1FF`
+- Border: `#DFE5EF`
 
-Use warm paper and ink for the main canvas and text, forest green for primary actions and the hero, and seafoam, pale lime, leaf green, and peach as restrained supporting accents.
+Use white panels on the cool canvas, ink for headings, and cobalt for primary actions. Reserve blue and peach illustration accents for the homepage possibilities board. These illustrations are CSS; there is no background video download.
 
-The public homepage applies this palette with editorial hierarchy, fine borders, asymmetric content blocks, a responsive layout, visible focus styles, a skip link, and reduced-motion support. The sample prompt library is intentionally labelled as Phase 1 content; it is not production catalog data.
+The public homepage applies this palette with editorial hierarchy, fine borders, asymmetric content blocks, a responsive layout, visible focus styles, a skip link, and reduced-motion support. Sample content is labelled and appears only when the backend is not configured. A configured catalog outage displays an error.
 
-Typography may combine a highly legible sans-serif with a monospace face for metadata. Final fonts and licensing must be checked before production.
+Typography uses locally available system fonts; the app does not fetch Google Fonts during builds or page visits.
 
 ## Avoid generic AI aesthetics
 
@@ -29,7 +29,7 @@ Typography may combine a highly legible sans-serif with a monospace face for met
 
 ## Navigation and information architecture
 
-Primary navigation should make these tasks obvious: Explore, Talk to Prompt, Build a Prompt, and Workspace. Notes Tutor may be shown as a mode or a dedicated destination. Avoid a crowded navigation bar; keep less-used pages under secondary navigation.
+Current public navigation exposes Explore prompts, Prompt studio, and How it works. The footer includes admin access. Mobile navigation supports keyboard focus and Escape to close. Future voice and workspace destinations should be added only when they work.
 
 ## Talk to Prompt interaction rules
 
@@ -58,3 +58,19 @@ Every interactive component needs accessible labels, keyboard support, focus ind
 ## Content design
 
 Use direct, human language and concrete labels. Prefer “Create a 5-mark exam answer” over abstract AI terminology. Explain when a result is a draft, a reusable prompt or an AI-generated answer. Never promise guaranteed results or exam predictions.
+
+## Prompt catalog and editor - 2026-11-30
+
+The catalog uses a stable row-ordered grid (three columns on desktop, two on tablet, one on phones). Media preserves its full composition; titles, categories and copy/save/share controls remain outside the image. Videos use native controls rather than autoplay. Failed media has a text fallback. Copy failures direct users to selectable prompt text on the detail page.
+
+To add a prompt, open Admin > Prompts > Add prompt. Enter a title and prompt text, optionally add a description/category/tags, then choose an image or video file. JPG/PNG/WebP images are limited to 15 MB and MP4/WebM videos to 50 MB. Set Status to Draft or Published and select Save prompt / Save & publish. Files upload as part of saving; publication follows successful uploads. If an upload fails, retry within the editor; do not create another prompt. Reloading requires reselecting local files and reopening the saved record from the catalog. URLs, slug, visibility, access tier and attribution remain available in expanded settings. Existing media can be managed under Use a media URL or manage saved files.
+
+Browser draft persistence is optional and best-effort. Authenticated writes still use the existing protected server endpoints and media validation. No browser check replaces server authorization.
+
+## Shared pages and states - 2026-12-01
+
+The shared header/footer wrap the library, studio, prompt details, and missing/error screens. Prompt details show selectable text alongside a contained image or native video player; live examples open in a new tab rather than a blocked embedded frame. The studio offers starter ideas, category/format controls, editable output, and copy feedback. Clearing its output keeps the editor available.
+
+Admin uses the same palette with a compact workspace navigation, quick actions, readable tables, inline errors, and an editor preview that remains available on mobile. The login has a focused form and a link back to the library. The editor separates essential fields from optional advanced settings; import remains a separate workflow.
+
+Media with a poster waits for interaction before downloading video; visible posterless videos may load metadata to provide a preview. All previews retain an error fallback. Public navigation uses Next.js links and route loading states. No before/after loading-time measurement is claimed.

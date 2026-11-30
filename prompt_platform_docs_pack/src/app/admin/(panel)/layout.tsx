@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
 import styles from "../admin.module.css";
+import { AdminNav } from "@/components/admin-nav";
 
 export default async function AdminPanelLayout({ children }: { children: React.ReactNode }) {
   const session = await getSessionUser();
@@ -52,16 +53,10 @@ export default async function AdminPanelLayout({ children }: { children: React.R
   return (
     <div className={styles.shell}>
       <header className={styles.header}>
-        <Link className="wordmark" href="/admin">PROMPT<span>/</span>DEPT. Admin</Link>
-        <nav className={styles.nav} aria-label="Admin navigation">
-          <Link href="/admin">Dashboard</Link>
-          <Link href="/admin/prompts">Prompts</Link>
-          <Link href="/admin/import">Import</Link>
-          <Link href="/admin/users">Users</Link>
-          <Link href="/">Public site</Link>
-        </nav>
+        <div className={styles.headerInner}><Link className={styles.brand} href="/admin"><span className={styles.brandMark}>/</span><span>prompt/dept.<small>Library workspace</small></span></Link><Link className={styles.headerLink} href="/">View public library</Link></div>
+        <AdminNav />
       </header>
-      <div className={styles.main}>{children}</div>
+      <main id="main-content" className={styles.main}>{children}</main>
     </div>
   );
 }

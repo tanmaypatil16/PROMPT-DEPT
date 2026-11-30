@@ -1,6 +1,7 @@
 ALTER TABLE public.prompts
   ADD COLUMN IF NOT EXISTS preview_video_url TEXT,
-  ADD COLUMN IF NOT EXISTS preview_type TEXT;
+  ADD COLUMN IF NOT EXISTS preview_type TEXT,
+  ADD COLUMN IF NOT EXISTS preview_image_storage_path TEXT;
 
 UPDATE public.prompts
 SET preview_type = CASE

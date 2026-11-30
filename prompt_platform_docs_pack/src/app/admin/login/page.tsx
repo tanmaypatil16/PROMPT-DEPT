@@ -1,11 +1,12 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import Link from "next/link";
+import { FormEvent, Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import styles from "../admin.module.css";
 
-export default function AdminLoginPage() {
+function AdminLoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const requestedNext = searchParams.get("next");
@@ -27,6 +28,8 @@ export default function AdminLoginPage() {
       setLoading(false);
       return;
     }
+
+    try {
     const { data, error: signInError } = await supabase.auth.signInWithPassword({ email, password });
     if (signInError || !data.session) {
       setError(signInError?.message ?? "Sign-in did not establish a session. Please try again.");
@@ -34,14 +37,17 @@ export default function AdminLoginPage() {
       return;
     }
     router.replace(next);
+    } catch { setError("We could not sign you in. Check your connection and try again."); }
+    finally { setLoading(false); }
   }
 
   return (
-    <div className={styles.loginPage}>
+    <main id="main-content" className={styles.loginPage}>
       <div className={styles.loginCard}>
-        <p className="eyebrow">Administrator access</p>
-        <h1>Sign in</h1>
-        <p style={{ color: "var(--muted)" }}>Use a Supabase Auth account that has been promoted to administrator.</p>
+        <Link className={styles.brand} href="/"><span className={styles.brandMark}>/</span>prompt/dept.</Link>
+        <p className="eyebrow">YOUR CREATIVE WORKSPACE</p>
+        <h1>Welcome back.</h1>
+        <p style={{ color: "var(--muted)" }}>Sign in to curate the library, upload previews, and share your next great prompt.</p>
         <form className={styles.form} onSubmit={onSubmit}>
           <label>
             Email
@@ -54,7 +60,16 @@ export default function AdminLoginPage() {
           {error && <p className={styles.error} role="alert">{error}</p>}
           <button className={styles.btn} type="submit" disabled={loading}>{loading ? "Signing in…" : "Sign in"}</button>
         </form>
+        <Link className={styles.loginBack} href="/">Back to the prompt library</Link>
       </div>
-    </div>
+    </main>
+  );
+}
+
+export default function AdminLoginPage() {
+  return (
+    <Suspense fallback={<div className={styles.loginPage}><p>Loading sign-in…</p></div>}>
+      <AdminLoginForm />
+    </Suspense>
   );
 }

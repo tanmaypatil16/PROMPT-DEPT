@@ -4,6 +4,32 @@
 
 ## Current status
 
+## Catalog and admin usability refresh - 2026-11-30
+
+- Replaced masonry overlay cards with a responsive 3/2/1-column catalog, contained image previews, native video controls, visible metadata, copy feedback, browser-local saves, and sharing.
+- Added lazy optimized images, viewport-gated video metadata, client-side card navigation, route loading states, debounced search, and reduced-motion/data-saver handling for the hero.
+- Fixed clearing catalog filters, sample pagination, stale load-more responses, unknown category results, and database text search before pagination. Database search matches titles, descriptions, and prompt text.
+- Simplified the editor: select files before saving; the save flow creates/updates a draft, uploads files, and only publishes after uploads succeed. A failed upload retains the saved ID for retry in the current editor session. Files must be reselected after a page reload.
+- Advanced URL, slug, access, and attribution settings are collapsible. Added dashboard shortcuts, editor feedback, mobile input sizing, category-load failure handling, and readable manual-copy text on prompt detail pages.
+- Successful catalog mutations invalidate the homepage; the homepage also revalidates every minute.
+- Removed obsolete card CSS and 29 generated Lighthouse JSON reports. Ignored development output, diagnostics, and temporary browser checks. Existing source assets and pre-existing edits were preserved.
+
+Verification: `npm run typecheck` passed; `npx vitest run` passed 71 tests in 14 files (including upload success/failure/retry, pagination, search order, media validation and cleanup). `npm run lint` and `npm run build` passed. The initial restricted build could not fetch Google Fonts; the permitted build succeeded after the framework upgrade reminder. Headless Chrome checks at 1440px and 390px showed no horizontal overflow or runtime exceptions; clearing a category restored the initial catalog. Local homepage returned HTTP 200.
+
+Limitations: the configured Supabase preview hostname failed DNS resolution from this environment. Existing remote media and authenticated end-to-end upload/publish could not be verified. Browser checks cover the public catalog, not an authenticated admin session. No live catalog records, storage objects, schema, or deployment were changed. Next.js emitted a security vulnerability upgrade warning during builds; address it before production deployment. Speed improvements are structural; no before/after performance score is claimed.
+
+Next task: verify the configured Supabase/storage host, then exercise one draft with image and video uploads and publish it using an administrator account.
+
+
+## Visual preview library — 2026-11-01
+
+- Public gallery and detail pages now consume `preview_image_url`, `preview_video_url`, and `preview_url`.
+- Gallery videos load lazily and can play on desktop hover using their image poster.
+- Prompt cards retain category, like, save, and share actions with a fallback for prompts that have no preview.
+- Admin prompt editing includes direct storage uploads for approved JPG, PNG, WebP, MP4, and WebM media.
+- Database count verification: 417 total prompts, 2 published, 415 awaiting publication, 2 image previews, 1 video preview, 1 live preview, and 415 prompts without preview.
+- Remaining action: review and publish prompts, and attach genuine licensed preview assets rather than publishing generic fallbacks.
+
 ## Aureus website preview — 2026-10-29
 
 - Added nullable `prompts.preview_url` migration and admin support.
@@ -162,3 +188,8 @@ Append or edit the current tracker after each coding session:
 - Docs updated:
 - Commit/PR reference (if created):
 - Next single task:
+# Prompt Management Completion
+
+- Added organized admin prompt creation/editing sections, live card preview, visibility controls, media filters, duplicate detection, and confirmed prompt deletion.
+- Public gallery cards continue rendering image or video previews; external live demos remain represented on prompt detail pages with a safe external action.
+- Storage uploads and removal use the existing `prompt-previews` bucket and server-side media validation.

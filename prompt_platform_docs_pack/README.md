@@ -18,10 +18,13 @@ Open [http://localhost:3000](http://localhost:3000). Useful checks:
 ```bash
 npm run lint
 npm run typecheck
+npx vitest run
 npm run build
 ```
 
-No environment variables are required in Phase 1. See [`.env.example`](.env.example) for the intentionally empty baseline.
+The public library can show sample content without backend configuration. The administrator dashboard, real catalog, and media uploads require the Supabase/authentication and storage settings documented in [`.env.example`](.env.example). See [the editor workflow](docs/UX_UI_GUIDELINES.md#prompt-catalog-and-editor---2026-11-30) for adding prompts.
+
+The interface uses a shared light/cobalt theme across the library, prompt details, studio, and admin workspace. Prompt details load their catalog data on the server; preview videos defer downloads, images load lazily, and dashboard charts load separately. System fonts and CSS illustrations keep the public shell independent of remote font services and decorative video downloads.
 
 ## Start here
 
@@ -34,7 +37,7 @@ No environment variables are required in Phase 1. See [`.env.example`](.env.exam
 
 ## Current project status
 
-The documents define the intended product and a proposed architecture. **This pack does not claim that the application has been implemented.** At creation, the project is in the planning/documentation stage. The codebase, chosen AI provider, hosting provider, final brand name, and speech-transcription provider must be verified or selected in the repository before implementation decisions are treated as final.
+The checkout contains a Next.js application with a public prompt catalog, prompt studio, protected administrator dashboard, Supabase catalog integration, and preview media uploads. Older phase documents retain historical planning notes; consult the latest progress entry for verified behavior and remaining limitations.
 
 See [`docs/PROGRESS.md`](docs/PROGRESS.md) for the source of truth for status.
 
